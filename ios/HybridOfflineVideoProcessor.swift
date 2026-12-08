@@ -288,6 +288,14 @@ final class HybridOfflineVideoJob: HybridOfflineVideoJobSpec {
           return
         }
         let output = self.composite(request.sourceImage, transform: transform, renderSize: renderSize)
+        // Segmentation cannot run on this device at all — every model level threw.
+        // Finishing the remaining frames would only re-encode the clip without its
+        // background, slowly, and then report success; stop the export instead so
+        // the caller learns why (see the failure branch below).
+        if let failure = self.segmenter.failure {
+          request.finish(with: failure)
+          return
+        }
         request.finish(with: output, context: self.ciContext)
       }
     )
@@ -335,6 +343,20 @@ final class HybridOfflineVideoJob: HybridOfflineVideoJobSpec {
         self.promise.reject(withError: Failure.cancelled)
       default:
         try? FileManager.default.removeItem(at: outputURL)
+        // A segmentation failure aborts the export from inside the composition, and
+        // AVFoundation then reports its own generic "operation stopped". Vision's
+        // error is the actual cause, so it wins.
+        if let failure = self.segmenter.failure {
+          // `RuntimeError`, not `Failure`: a plain Swift enum reaches JS as
+          // "The operation couldn't be completed", which loses the very message
+          // this branch exists to carry.
+          self.promise.reject(
+            withError: RuntimeError.error(
+              withMessage: "Person segmentation is unavailable: \(failure.localizedDescription)"
+            )
+          )
+          return
+        }
         let message = export.error?.localizedDescription ?? "The export failed."
         self.promise.reject(withError: Failure.exportFailed(message))
       }
