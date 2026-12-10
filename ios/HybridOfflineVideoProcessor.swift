@@ -232,7 +232,7 @@ final class HybridOfflineVideoJob: HybridOfflineVideoJobSpec {
 
   // Held for the lifetime of the export: the CoreImage handler runs per frame and
   // must not rebuild either of these.
-  private let segmenter = SelfieSegmenter(quality: .accurate)
+  private let segmenter = SelfieSegmenter(quality: .accurate, allowsFallback: true)
   private let compositor = BackgroundCompositor()
   private let ciContext = CIContext(options: [.workingColorSpace: NSNull()])
 
