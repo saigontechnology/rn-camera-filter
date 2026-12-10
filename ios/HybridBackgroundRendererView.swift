@@ -36,7 +36,7 @@ final class HybridBackgroundRendererView: HybridBackgroundRendererViewSpec {
 
   var renderer: (any HybridBackgroundRendererSpec)? {
     didSet {
-      (oldValue as? NativeSurfaceRenderer)?.disconnectLayer()
+      (oldValue as? NativeSurfaceRenderer)?.disconnectLayer(previewView.metalLayer)
       connect()
     }
   }
@@ -54,6 +54,6 @@ final class HybridBackgroundRendererView: HybridBackgroundRendererViewSpec {
   }
 
   deinit {
-    (renderer as? NativeSurfaceRenderer)?.disconnectLayer()
+    (renderer as? NativeSurfaceRenderer)?.disconnectLayer(previewView.metalLayer)
   }
 }

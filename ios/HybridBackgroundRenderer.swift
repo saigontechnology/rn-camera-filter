@@ -248,8 +248,20 @@ final class HybridBackgroundRenderer: HybridBackgroundRendererSpec, NativeSurfac
     targetLayer = layer
   }
 
-  func disconnectLayer() {
-    targetLayer = nil
+  /// Detaches `layer`, but only if it is still the one being drawn into.
+  ///
+  /// The renderer is a process-wide singleton (`tryGetBackgroundRenderer` caches
+  /// it), so two screens' views can be attached to it in turn. Pushing the recorder
+  /// over the background chooser attaches the recorder's view first and only later
+  /// deallocates the chooser's, whose teardown used to clear whatever layer was
+  /// current — the recorder's. Every frame after that returned early: the raw
+  /// camera showed through, the record-time capture received nothing, and the
+  /// clip fell back to the offline bake. An unconditional clear is only correct
+  /// when one view ever exists at a time.
+  func disconnectLayer(_ layer: CAMetalLayer) {
+    if targetLayer === layer {
+      targetLayer = nil
+    }
   }
 
   // MARK: - Background decoding
@@ -330,5 +342,6 @@ final class HybridBackgroundRenderer: HybridBackgroundRendererSpec, NativeSurfac
 /// Contract between the renderer and the view that hosts its output.
 protocol NativeSurfaceRenderer: AnyObject {
   func connectLayer(_ layer: CAMetalLayer)
-  func disconnectLayer()
+  /// Detaches `layer` if it is the one currently attached; a no-op otherwise.
+  func disconnectLayer(_ layer: CAMetalLayer)
 }
